@@ -287,6 +287,10 @@
     <string name="icon_glass_frosted">フロステッド</string>
     <string name="icon_glass_clear">クリア</string>
     <string name="icon_glass_smoked">スモーク</string>
+    <string name="glass_frost">フロスト</string>
+    <string name="glass_tint">ティントカラー</string>
+    <string name="folder_glass_blur">背景ぼかし</string>
+    <string name="folder_glass_blur_note">ウィンドウ背後の壁紙とアイコンをぼかす</string>
     <string name="icon_swipe_indicator">スワイプ操作でアイコンにマークを付ける</string>
     <string name="badge_style">バッジスタイル</string>
     <string name="badge_style_dots">ドット</string>
@@ -592,6 +596,7 @@
     <string name="dock_pages">ドックページ</string>
     <string name="dock_bg_style">ドックの背景</string>
     <string name="dock_bg_opacity">背景の不透明度</string>
+    <string name="dock_bg_blur">背景ぼかし</string>
     <string name="dock_bg_radius">背景の角丸</string>
     <string name="dock_labels">アイコンラベル</string>
     <string name="dock_icon_scale">アイコンサイズ</string>
@@ -618,13 +623,18 @@
     <string name="desktop_locked_toast">レイアウトがロックされています</string>
     <string name="desktop_unlock">ロック解除</string>
     <string name="desktop_unlocked_toast">レイアウト解除済み</string>
+    <string name="desktop_unlocked_until_launch">アプリを開くか画面をオフにするまで、レイアウトのロックは解除されたままです</string>
+    <string name="desktop_unlock_hint">南京錠を長押しするとホーム画面を変更できるようになります</string>
+    <string name="desktop_auto_relock">自動的に再ロックする</string>
+    <string name="desktop_auto_relock_on">アプリを開くか画面が消えると、レイアウトは再びロックされます</string>
+    <string name="desktop_auto_relock_off">レイアウトはロック解除されたままになります（設定 &gt; ホーム画面 &gt; 詳細設定 &gt; レイアウトをロック から再度ロックできます）</string>
     <string name="page_indicator">ページインジケータ</string>
     <string name="page_indicator_auto_hide">自動非表示ページインジケーター</string>
     <string name="page_indicator_auto_hide_summary">ページ切り替え時のみ表示する</string>
     <string name="page_indicator_color">インジケーターの色</string>
     <string name="infinite_scroll">無限スクロール</string>
     <string name="remove_empty_pages">空ページを削除</string>
-    <string name="remove_empty_pages_summary">何もないページは、離れると削除されます</string>
+    <string name="remove_empty_pages_one_summary">空ページは1つまで残せます。それ以上は離れるときに削除されます</string>
     <string name="indicator_none">なし</string>
     <string name="indicator_dots">ドット</string>
     <string name="indicator_line">ライン</string>
@@ -834,6 +844,7 @@
     <string name="needs_badges">アイコンとラベルに通知バッジが必要</string>
     <string name="needs_two_line_labels">ホーム画面に1行ラベルが表示されています</string>
     <string name="needs_animations">ホーム画面のアニメーションがオフになっています</string>
+    <string name="needs_phone_animations">スマートフォンの設定でアニメーションがオフになっています</string>
     <string name="infinite_scroll_summary">最後のページをスワイプして最初のページに移動します。左右のスワイプジェスチャーは無効になります。</string>
     <string name="settings_search_no_matches">「%1$s」に一致する設定はありません</string>
     <string name="settings_search_needs_on">%1$s（オン）が必要</string>
@@ -988,10 +999,6 @@
     <string name="onboarding_import_action"><u>設定をインポート</u></string>
     <string name="onboarding_privacy_line">Supernovaはデータを一切収集しません。端末から何も送信されません。</string>
     <string name="onboarding_privacy_link"><u>プライバシーポリシー</u></string>
-    <string name="onboarding_animations_title">ランチャーアニメーション</string>
-    <string name="onboarding_animations_message">スマホのアニメーションはオフになっています。Supernovaのアニメーションには専用のスイッチがあります。オンにしますか？これは後で設定から変更できます。</string>
-    <string name="onboarding_animations_keep">オンのままにする</string>
-    <string name="onboarding_animations_off">オフにする</string>
     <string name="onboarding_previous">前へ</string>
     <string name="onboarding_skip">スキップ</string>
     <string name="onboarding_look_title">スタート地点を選ぶ</string>
@@ -1008,6 +1015,7 @@
     <string name="onboarding_finish_summary">ガラスは壁紙が透けて見える。</string>
     <string name="onboarding_finish_original">オリジナル</string>
     <string name="onboarding_finish_tinted">色付き</string>
+    <string name="onboarding_finish_glass">ガラス</string>
     <string name="onboarding_density_title">1ページにどれくらい載りますか？</string>
     <string name="onboarding_density_summary">アイコンを少なく大きくするか、多く小さくするか。</string>
     <string name="onboarding_density_roomy">ルーミー</string>
