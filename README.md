@@ -1,41 +1,22 @@
-# Supernova Launcher 📱
+# Supernova（個人用フォーク）
 
-#### Infinitely Customizable Android Homescreen.
+これは [tanujnotes/Supernova](https://github.com/tanujnotes/Supernova) の個人用フォークです。本家は Android 向けのランチャーアプリです。
 
-All the features you love from other launchers, without the things you hate. No ads. No tracking. Free and open source.
+## 本家との違い
 
-You can import your settings from Lawnchair, Nova or Smart Launcher to get started quickly.
+日本語化だけを行っています。機能の追加や変更はありません。
 
-[<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png"
-    alt="Get it on F-Droid"
-    height="80" align="middle">](https://f-droid.org/packages/com.supernova.launcher)
+- `app/src/main/res/values-ja/strings.xml` に日本語の文字列リソースを追加しました
+- `fastlane/metadata/android/ja-JP/` に日本語のストア掲載情報を追加しました
+- 翻訳は `dev` ブランチにあります（本家の開発ブランチ基準です）
 
-### Install
-* [F-Droid](https://f-droid.org/packages/com.supernova.launcher)
-* [Download APK](https://github.com/tanujnotes/Supernova/releases)
-* Play Store: Currently under testing. Releasing this month.
+自分用なので、本家への PR や issue は立てていません。
 
-### Translate
-* Help translate Supernova: see [TRANSLATING.md](TRANSLATING.md).
+## 状態
 
-### Follow
-* X/Twitter [@SupernovaLaunch](https://x.com/supernovalaunch)
-* Telegram [Supernova](https://t.me/+-ornWySV8v5mODRl)
+- 専用の署名鍵で署名した APK を共有フォルダと Nextcloud の APK フォルダに配置しています
+- 本家の安定版リリースを毎朝確認し、新版が出たら自動でマージ・再翻訳・ビルドして配布する仕組みがあります（基準は v0.3.5 です）
 
-### License
-* AGPL-3.0
-* See [LICENSE](LICENSE).
+## ライセンス
 
-### Developer
-* X/Twitter [@tanujnotes](https://x.com/tanujnotes)
-* Website [tanujnotes.com](https://tanujnotes.github.io)
-
-##
-
-Please ⭐️ if you can.
-
-Thank you!
-
-##
-
-*P.S. Xiaomi doesn't allow navigation gestures with third-party launchers. To fix that, try our free and [open-source](https://github.com/tanujnotes/Ogesture) app called [Ogesture](https://play.google.com/store/apps/details?id=com.ogesture).*
+本家のライセンスに従います。リポジトリ内の `LICENSE` を参照してください。
