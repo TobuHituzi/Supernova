@@ -296,13 +296,20 @@ class SupernovaWidgetHostView(context: Context) : AppWidgetHostView(context) {
     }
 }
 
+// スクロール判定はコンテナ（ListView/GridView/ScrollView/RecyclerView等の
+// ViewGroup）だけを見る。TextViewは表示しきれないテキストがあるだけで
+// canScrollVerticallyがtrueになるため、予定が詰まったカレンダーウィジェット
+// のような非スクロールウィジェットまで「スクロール可能」と誤判定し、
+// 上フリックを飲み込んでいた（2026-12-17実機で確認）。
 private fun scrollsVertically(view: View, direction: Int? = null): Boolean =
-    (if (direction == null) view.canScrollVertically(1) || view.canScrollVertically(-1)
-    else view.canScrollVertically(direction)) ||
-        view is ViewGroup && (0 until view.childCount).any { i ->
-            val child = view.getChildAt(i)
-            child.visibility == View.VISIBLE && scrollsVertically(child, direction)
-        }
+    view is ViewGroup && (
+        (if (direction == null) view.canScrollVertically(1) || view.canScrollVertically(-1)
+        else view.canScrollVertically(direction)) ||
+            (0 until view.childCount).any { i ->
+                val child = view.getChildAt(i)
+                child.visibility == View.VISIBLE && scrollsVertically(child, direction)
+            }
+        )
 
 // Keeps the marquees of a widget's focus-taking TextViews running by
 // selecting them.
