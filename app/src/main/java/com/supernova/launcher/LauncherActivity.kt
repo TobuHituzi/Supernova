@@ -5104,6 +5104,12 @@ class LauncherActivity :
     override fun drawerDragAreaContains(rawX: Float, rawY: Float): Boolean =
         ::drawer.isInitialized && drawer.dragAreaContains(rawY)
 
+    override fun drawerAutoScroll(rawY: Float, elapsedMs: Long): Boolean =
+        ::drawer.isInitialized && drawer.dragAutoScroll(rawY, elapsedMs)
+
+    override fun drawerCanScrollUp(): Boolean =
+        ::drawer.isInitialized && drawer.dragListCanScrollUp()
+
     override fun addAppToDrawerFolder(
         app: LaunchableApp,
         group: com.supernova.launcher.data.DrawerGroup

@@ -188,6 +188,56 @@ class DrawerController(
         }
     }
 
+    // The list a drag inside the drawer scrolls: the search results while
+    // searching, the current page in the paged style, else the flat list.
+    private fun activeDragList(): RecyclerView? = when {
+        !isVisible -> null
+        binding.drawerSearchResults.visibility == View.VISIBLE ->
+            binding.drawerSearchResults as? RecyclerView
+        binding.drawerPager.visibility == View.VISIBLE -> {
+            val outer = binding.drawerPager.getChildAt(0) as? RecyclerView
+            val page = outer?.findViewHolderForAdapterPosition(binding.drawerPager.currentItem)
+            page?.itemView as? RecyclerView
+                ?: binding.drawerRecycler.takeIf { it.visibility == View.VISIBLE }
+        }
+        else -> binding.drawerRecycler.takeIf { it.visibility == View.VISIBLE }
+    }
+
+    // Whether the drawer's list can still scroll toward its top. While it
+    // can, a drag held at the top edge scrolls the list instead of leaving
+    // for the home screen.
+    fun dragListCanScrollUp(): Boolean =
+        activeDragList()?.canScrollVertically(-1) == true
+
+    // Auto-scrolls the drawer's list while a drag hovers in its top or
+    // bottom edge zone, faster the closer the finger is to the edge, so an
+    // app picked up low in the list can reach a folder near the top (and
+    // the other way round). True when the list actually moved.
+    fun dragAutoScroll(rawY: Float, elapsedMs: Long): Boolean {
+        val list = activeDragList()
+        val rect = android.graphics.Rect()
+        val edge = context.dp(DRAG_SCROLL_EDGE_DP).toFloat()
+        val zone = when {
+            list == null || !list.getGlobalVisibleRect(rect) || rect.height() <= 0 -> null
+            rawY < rect.top + edge ->
+                -1 to ((rect.top + edge - rawY) / edge).coerceIn(0f, 1f)
+            rawY > rect.bottom - edge ->
+                1 to ((rawY - (rect.bottom - edge)) / edge).coerceIn(0f, 1f)
+            else -> null
+        }
+        var scrolled = false
+        if (list != null && zone != null && list.canScrollVertically(zone.first)) {
+            val (direction, depth) = zone
+            val speedDp = DRAG_SCROLL_MIN_DP_PER_SEC +
+                (DRAG_SCROLL_MAX_DP_PER_SEC - DRAG_SCROLL_MIN_DP_PER_SEC) * depth * depth
+            val dy = (direction * context.dp(speedDp) * elapsedMs / MILLIS_PER_SECOND)
+                .toInt().let { if (it == 0) direction else it }
+            list.scrollBy(0, dy)
+            scrolled = true
+        }
+        return scrolled
+    }
+
     private var populated = false
     private var needsRefresh = false
     // A badge moved while the sheet was closed; the next open rebinds rows.
@@ -3408,6 +3458,11 @@ class DrawerController(
         // ドラッグ中のフォルダーハイライトと、ホームへ抜ける上端ゾーン。
         const val FOLDER_HIGHLIGHT_COLOR = 0x33FFFFFF
         const val DRAG_HOME_EDGE_DP = 24
+        // ドロワー内ドラッグの自動スクロール: 端ゾーンの高さと速度（dp/秒）。
+        const val DRAG_SCROLL_EDGE_DP = 72
+        const val DRAG_SCROLL_MIN_DP_PER_SEC = 140
+        const val DRAG_SCROLL_MAX_DP_PER_SEC = 1100
+        const val MILLIS_PER_SECOND = 1000f
         const val KEYBOARD_TRIES = 10
         const val KEYBOARD_RETRY_MS = 50L
         const val KEYBOARD_FOCUS_WAIT_MS = 1500L

@@ -152,6 +152,10 @@ class LiveDragController(
         fun highlightDrawerFolder(target: DrawerController.DrawerFolderDrop?)
         // Whether a point is over the drawer's list, where folders can take a drop.
         fun drawerDragAreaContains(rawX: Float, rawY: Float): Boolean
+        // Auto-scrolls the drawer's list while the drag hovers at its edge;
+        // true when the list moved. And whether it can still scroll up.
+        fun drawerAutoScroll(rawY: Float, elapsedMs: Long): Boolean
+        fun drawerCanScrollUp(): Boolean
         // Adds a dragged drawer app to a drawer folder.
         fun addAppToDrawerFolder(app: LaunchableApp, group: com.supernova.launcher.data.DrawerGroup): Boolean
 
@@ -323,6 +327,12 @@ class LiveDragController(
     private val edgeFlipHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private var edgeFlipDirection = 0
     private var edgeFlipPending: Runnable? = null
+    // The in-drawer drag's auto-scroll loop, and since when the finger has
+    // been held past the top edge with the list already at its top (the
+    // hold that then leaves for the home screen).
+    private var drawerScrollPending: Runnable? = null
+    private var drawerScrollLastMs = 0L
+    private var drawerTopEdgeSinceMs = 0L
     // A page addPage just opened for a drag past the last page; the pager
     // moves there once the adapter has it.
     private var pendingDragPageFlip = -1
@@ -991,7 +1001,7 @@ class LiveDragController(
         lastDragRawX = rawX
         lastDragRawY = rawY
         dragLayer.moveTo(rawX, rawY)
-        if (drawerKeptForDrag && !host.drawerDragAreaContains(rawX, rawY)) leaveDrawerForDrag()
+        if (drawerKeptForDrag) trackDrawerAutoScroll()
         val target = findDragTarget(rawX, rawY)
         if (target != dragTarget) {
             leaveDragTarget(dragTarget)
@@ -1008,8 +1018,59 @@ class LiveDragController(
     private fun leaveDrawerForDrag() {
         if (!drawerKeptForDrag) return
         drawerKeptForDrag = false
+        stopDrawerAutoScroll()
         host.closeItemSources()
         showDropTargetBar()
+    }
+
+    // While a drag is kept over the drawer, hovering at the list's top or
+    // bottom edge auto-scrolls it (the host scrolls, speed by depth), and
+    // each move of the list re-hovers so the folder highlight follows what
+    // slid under the finger. The top edge used to close the drawer at
+    // once; now it scrolls first, and only once the list is at its top
+    // does holding past the edge leave for the home screen.
+    private fun trackDrawerAutoScroll() {
+        if (drawerScrollPending != null) return
+        drawerScrollLastMs = android.os.SystemClock.uptimeMillis()
+        val run = object : Runnable {
+            override fun run() {
+                drawerScrollPending = null
+                if (drawerKeptForDrag && dragLayer.isDragging) {
+                    val now = android.os.SystemClock.uptimeMillis()
+                    val elapsed = (now - drawerScrollLastMs)
+                        .coerceIn(1L, DRAWER_SCROLL_MAX_TICK_MS)
+                    drawerScrollLastMs = now
+                    if (host.drawerAutoScroll(lastDragRawY, elapsed)) {
+                        onLiveDragMove(lastDragRawX, lastDragRawY)
+                    }
+                    val pastTop = !host.drawerDragAreaContains(lastDragRawX, lastDragRawY)
+                    val heldLongEnough = pastTop && !host.drawerCanScrollUp() &&
+                        drawerTopEdgeSinceMs != 0L &&
+                        now - drawerTopEdgeSinceMs >= DRAWER_HOME_HOLD_MS
+                    when {
+                        heldLongEnough -> leaveDrawerForDrag()
+                        drawerKeptForDrag -> {
+                            drawerTopEdgeSinceMs = when {
+                                pastTop && !host.drawerCanScrollUp() &&
+                                    drawerTopEdgeSinceMs == 0L -> now
+                                pastTop && !host.drawerCanScrollUp() -> drawerTopEdgeSinceMs
+                                else -> 0L
+                            }
+                            drawerScrollPending = this
+                            edgeFlipHandler.postDelayed(this, DRAWER_SCROLL_TICK_MS)
+                        }
+                    }
+                }
+            }
+        }
+        drawerScrollPending = run
+        edgeFlipHandler.postDelayed(run, DRAWER_SCROLL_TICK_MS)
+    }
+
+    private fun stopDrawerAutoScroll() {
+        drawerScrollPending?.let(edgeFlipHandler::removeCallbacks)
+        drawerScrollPending = null
+        drawerTopEdgeSinceMs = 0L
     }
 
     // A dock icon the picture's centre sits in the middle of: a drop there
@@ -1311,7 +1372,10 @@ class LiveDragController(
     }
 
     private fun onLiveDragRelease(rawX: Float, rawY: Float) {
-        if (drawerKeptForDrag && !host.drawerDragAreaContains(rawX, rawY)) leaveDrawerForDrag()
+        stopDrawerAutoScroll()
+        if (drawerKeptForDrag && !host.drawerDragAreaContains(rawX, rawY) &&
+            !host.drawerCanScrollUp()
+        ) leaveDrawerForDrag()
         // Before the bar goes: with animations off it hides at once, and the
         // zones, hit-tested only while it shows, never took a drop.
         val target = findDragTarget(rawX, rawY)
@@ -1605,6 +1669,7 @@ class LiveDragController(
         releaseDragWindow()
         showDockMerge(null)
         cancelEdgeFlip()
+        stopDrawerAutoScroll()
         watchDragPage(false)
         hideDropTargetBar()
         dragGrid.hide(animate = false)
@@ -1716,6 +1781,7 @@ class LiveDragController(
         dragSourceView = null
         dragFromDrawer = false
         drawerKeptForDrag = false
+        stopDrawerAutoScroll()
         host.highlightDrawerFolder(null)
         // A fly-back's picture lands exactly over the source, so the source is
         // simply there as the picture goes: fading in from nothing would leave
@@ -1866,6 +1932,11 @@ class LiveDragController(
         // How long a drag inside a window (an open folder) may stay past its
         // edge before it leaves for the home screen.
         private const val WINDOW_EXIT_DELAY_MS = 400L
+        // In-drawer drag auto-scroll: the tick, and how long the top edge
+        // must be held (list already at its top) to leave for home.
+        private const val DRAWER_SCROLL_TICK_MS = 16L
+        private const val DRAWER_SCROLL_MAX_TICK_MS = 50L
+        private const val DRAWER_HOME_HOLD_MS = 450L
 
         private const val ICON_ITEM_PADDING_DP = 4
         // One line of label at the default size.
