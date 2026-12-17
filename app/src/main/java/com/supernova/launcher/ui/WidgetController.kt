@@ -41,6 +41,7 @@ import com.supernova.launcher.widget.WidgetResizeFrame
 import com.supernova.launcher.widget.WidgetSizing
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.hypot
 
 // Everything that hosts an app widget: the AppWidgetHost and its host views
@@ -188,6 +189,8 @@ class WidgetController(
     // the widget the finger went down on while it is still undecided.
     private var scrollingWidget: SupernovaWidgetHostView? = null
     private var touchedWidget: SupernovaWidgetHostView? = null
+    private var touchedDownX = 0f
+    private var touchedDownY = 0f
     private val widgetHitRect = Rect()
     private val widgetHitLocation = IntArray(2)
 
@@ -372,25 +375,49 @@ class WidgetController(
         resizeGrid.show(canvas, frame.cellRect, ev.rawX, ev.rawY)
     }
 
-    // True while the widget under the finger is handling this gesture itself.
-    // Two signals, because they arrive at different times: content that can
-    // already scroll is known at the down, while a stack or flipper only
-    // claims the stream once the drag passes its own slop.
+    // 指の下のウィジェット自身がこのジェスチャーを処理している間は true。
+    // スクロール可能な内容は down で分かるが、スタックやフリッパーはドラッグが
+    // 自身のスロップを越えて初めてストリームを要求する。判定は最初の move まで
+    // 待つので、スクロール可能なウィジェットの端やクリックだけを消費する
+    // ウィジェット上の明確な上フリックも、ウィジェットに飲み込まれずホーム
+    // スワイプやドロワー引き出しに届く。
     fun trackWidgetScroll(ev: MotionEvent): Boolean {
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 touchedWidget = widgetHostUnder(ev.rawX, ev.rawY)
-                scrollingWidget = touchedWidget?.takeIf { it.hasScrollableContent() }
+                scrollingWidget = null
+                touchedDownX = ev.rawX
+                touchedDownY = ev.rawY
             }
             MotionEvent.ACTION_MOVE -> if (scrollingWidget == null) {
-                touchedWidget?.takeIf { it.contentOwnsTouch }?.let {
-                    scrollingWidget = it
-                    // The detector already saw the down and the moves before
-                    // the takeover; cancel so that half-read swipe can't fire.
-                    val cancel = MotionEvent.obtain(ev)
-                    cancel.action = MotionEvent.ACTION_CANCEL
-                    host.cancelGesture(cancel)
-                    cancel.recycle()
+                val widget = touchedWidget
+                if (widget != null) {
+                    val dx = ev.rawX - touchedDownX
+                    val dy = ev.rawY - touchedDownY
+                    val movedPastSlop = abs(dx) > touchSlop || abs(dy) > touchSlop
+                    if (movedPastSlop) {
+                        val clearUp = dy < 0f && -dy > abs(dx) * 1.2f
+                        val scrollable = widget.hasScrollableContent()
+                        val claim = when {
+                            // スクロール可能なウィジェットは縦ドラッグを保持する。
+                            // ただし指が明確に上へ動き、ウィジェットがその方向へ
+                            // もうスクロールできない場合を除く。
+                            scrollable -> !clearUp || widget.canScrollContentVertically(1)
+                            // ストリームを消費するだけのウィジェットは、明確な
+                            // 上フリックをランチャーに残す。
+                            widget.contentOwnsTouch -> !clearUp
+                            else -> false
+                        }
+                        if (claim) {
+                            scrollingWidget = widget
+                            // 引き継ぐ前に detector は down と途中の move を
+                            // 見ている。中途半端なスワイプが発火しないよう解除する。
+                            val cancel = MotionEvent.obtain(ev)
+                            cancel.action = MotionEvent.ACTION_CANCEL
+                            host.cancelGesture(cancel)
+                            cancel.recycle()
+                        }
+                    }
                 }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
@@ -408,7 +435,9 @@ class WidgetController(
     // when no widget had it, else whether trackWidgetScroll had been keeping
     // the stream from the gesture detector.
     fun releaseWidgetScroll(): Boolean? {
-        val owned = scrollingWidget != null || touchedWidget?.contentOwnsTouch == true
+        val owned = scrollingWidget != null || touchedWidget?.let {
+            it.contentOwnsTouch || it.hasScrollableContent()
+        } == true
         if (!owned) return null
         val keptFromDetector = scrollingWidget != null
         scrollingWidget = null

@@ -284,6 +284,10 @@ class SupernovaWidgetHostView(context: Context) : AppWidgetHostView(context) {
     // moved far enough for anything to claim the stream.
     fun hasScrollableContent(): Boolean = scrollsVertically(this)
 
+    // ウィジェットが縦方向にスクロールできるか。1 は内容が下へスクロール
+    // できる（指は上へ動く）、-1 は上へスクロールできる。
+    fun canScrollContentVertically(direction: Int): Boolean = scrollsVertically(this, direction)
+
     // The workspace pager calls this on children when it takes over the
     // gesture for a page swipe.
     override fun cancelLongPress() {
@@ -293,11 +297,12 @@ class SupernovaWidgetHostView(context: Context) : AppWidgetHostView(context) {
     }
 }
 
-private fun scrollsVertically(view: View): Boolean =
-    view.canScrollVertically(1) || view.canScrollVertically(-1) ||
+private fun scrollsVertically(view: View, direction: Int? = null): Boolean =
+    (if (direction == null) view.canScrollVertically(1) || view.canScrollVertically(-1)
+    else view.canScrollVertically(direction)) ||
         view is ViewGroup && (0 until view.childCount).any { i ->
             val child = view.getChildAt(i)
-            child.visibility == View.VISIBLE && scrollsVertically(child)
+            child.visibility == View.VISIBLE && scrollsVertically(child, direction)
         }
 
 // Keeps the marquees of a widget's focus-taking TextViews running by
