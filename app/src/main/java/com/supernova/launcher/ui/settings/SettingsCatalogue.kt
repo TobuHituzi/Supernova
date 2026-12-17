@@ -1218,6 +1218,7 @@ object SettingsCatalogue {
                             SearchDefaultAction.TOP_HIT -> R.string.search_default_top_hit
                             SearchDefaultAction.WEB -> R.string.search_default_web
                             SearchDefaultAction.APP -> R.string.search_default_app
+                            SearchDefaultAction.PLAY_STORE -> R.string.search_default_play_store
                         }
                     }
                 ) { viewModel.set(Pref.searchDefaultAction, it) },

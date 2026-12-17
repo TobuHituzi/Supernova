@@ -593,6 +593,7 @@
     <string name="search_default_top_hit">Open top hit</string>
     <string name="search_default_web">Web search</string>
     <string name="search_default_app">Open first app</string>
+    <string name="search_default_play_store">Search Google Play</string>
     <string name="search_window_mode">Search window style</string>
     <!-- How search opens: on the whole screen, or in a window. -->
     <string name="search_window_immersive">Immersive</string>

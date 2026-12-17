@@ -530,6 +530,7 @@
     <string name="search_default_top_hit">トップヒットを開く</string>
     <string name="search_default_web">Web検索</string>
     <string name="search_default_app">最初のアプリを開く</string>
+    <string name="search_default_play_store">Google Playで検索</string>
     <string name="search_window_mode">検索ウィンドウのスタイル</string>
     <string name="search_window_immersive">没入型</string>
     <string name="search_window_window">ウィンドウ</string>

@@ -541,14 +541,24 @@ class SearchController(
 
     // Enter opens the first result, else falls through to a web search - the
     // drawer's enter-to-launch feel, extended. The default action is a
-    // setting (検索キーの既定の動作): top hit, always web, or first app.
+    // setting (検索キーの既定の動作): top hit, always web, first app, or
+    // Google Play search.
     private fun onSearchAction(surface: Surface) {
         val query = surface.input.text?.toString().orEmpty().trim()
         if (query.isEmpty()) return
         val prefs = viewModel.state.value.prefs
-        if (prefs.searchDefaultAction == com.supernova.launcher.data.SearchDefaultAction.WEB) {
-            val engine = com.supernova.launcher.search.WebEngine.of(prefs)
-            if (onOpenUri(engine.searchUrl(query), null)) surface.dismiss()
+        // WEB / PLAY_STORE defaults skip the results entirely.
+        val direct = when (prefs.searchDefaultAction) {
+            com.supernova.launcher.data.SearchDefaultAction.WEB ->
+                com.supernova.launcher.search.WebEngine.of(prefs).searchUrl(query) to null
+            com.supernova.launcher.data.SearchDefaultAction.PLAY_STORE ->
+                com.supernova.launcher.search.SearchChip.PLAY_STORE.let {
+                    it.url(query) to it.fallbackUrl(query)
+                }
+            else -> null
+        }
+        if (direct != null) {
+            if (onOpenUri(direct.first, direct.second)) surface.dismiss()
             return
         }
         val first = if (prefs.searchDefaultAction == com.supernova.launcher.data.SearchDefaultAction.APP) {

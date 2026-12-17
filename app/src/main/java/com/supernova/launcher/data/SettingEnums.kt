@@ -42,13 +42,15 @@ enum class LockMethod {
 }
 
 // What pressing the search (Enter) key does by default: open the top hit
-// (the original behavior), always run a web search, or open the first app
-// result (falling back to a web search when no app matches).
+// (the original behavior), always run a web search, open the first app
+// result (falling back to a web search when no app matches), or search
+// Google Play (falling back to its web page without the Play Store).
 @kotlinx.serialization.Serializable(with = SearchDefaultAction.Names::class)
 enum class SearchDefaultAction {
     TOP_HIT,
     WEB,
-    APP;
+    APP,
+    PLAY_STORE;
 
     object Names : SettingEnumSerializer<SearchDefaultAction>("SearchDefaultAction", entries, TOP_HIT)
 }
