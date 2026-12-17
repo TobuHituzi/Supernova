@@ -9,24 +9,21 @@ import com.google.android.material.tabs.TabLayout
 import com.supernova.launcher.data.DrawerGroup
 import kotlin.math.abs
 
-// A group tab held and then moved along the drawer's tab bar: its menu goes,
-// the tab follows the finger, the group tabs it passes step aside, and the
-// lift stores the new order. All, Work and Private keep their places; a
-// group tab moves among the group tabs only. Near either end of a bar wider
-// than the screen, the bar scrolls under the held tab.
+// ドロワーのタブバーで長押ししたタブを移動する。「すべて」タブとグループタブが
+// 動かせ、通過したタブは脇へずれ、指を離すと新しい順序を保存する。Work と
+// Private はその場に残る。画面より広いバーでは端に近づくとバーがスクロールする。
 //
-// The bar is rebuilt from the stored order (the tab views are pooled and
-// reused), so the moved views keep their offsets until then: reset() clears
-// them as the rebuild starts, and a lift that changed nothing clears them at
-// once.
+// バーは保存された順序から作り直される（タブビューは再利用される）ため、
+// 移動中のビューはそれまでのオフセットを保つ。reset() が作り直しの開始時に
+// オフセットを消し、何も変わらずに離した場合もすぐ消す。
 class TabReorder(
     private val tabs: TabLayout,
     // The bar's indicator colour, put back when a drag ends.
     private val indicatorColor: () -> Int,
     // A duration under the launcher's animation settings (Animations.duration).
     private val animationMs: (Long) -> Long,
-    // The group tabs' ids in their new order.
-    private val onMoved: (List<String>) -> Unit
+    // 新しい順序のタブ識別子（グループタブは id、「すべて」は null）。
+    private val onMoved: (List<String?>) -> Unit
 ) {
     private val slop = ViewConfiguration.get(tabs.context).scaledTouchSlop
 
@@ -38,7 +35,7 @@ class TabReorder(
     // The drag, once the held tab has moved.
     private var dragging: View? = null
     private var groupViews: List<View> = emptyList()
-    private var ids: List<String> = emptyList()
+    private var ids: List<String?> = emptyList()
     private var from = 0
     private var target = 0
     private var startScrollX = 0
@@ -63,10 +60,10 @@ class TabReorder(
         view.setOnTouchListener { v, ev -> onTouch(v, ev) }
     }
 
-    // The tab's long-press opened its menu: a move from here is a drag. Only
-    // a group tab among two or more has anywhere to go.
+    // タブの長押しメニューが開いた状態。ここからの移動はドラッグになる。
+    // 動かせるタブが 2 つ以上あるときだけ有効。
     fun arm(view: View, closeMenu: () -> Unit) {
-        if (groupTabs().size < 2 || groupTabs().none { it.view === view }) return
+        if (movableTabs().size < 2 || movableTabs().none { it.view === view }) return
         armedView = view
         this.closeMenu = closeMenu
         // The bar would scroll, and the drawer close, on the move to come.
@@ -89,8 +86,9 @@ class TabReorder(
         dragging = null
     }
 
-    private fun groupTabs(): List<TabLayout.Tab> =
-        (0 until tabs.tabCount).mapNotNull { tabs.getTabAt(it) }.filter { it.tag is DrawerGroup }
+    private fun movableTabs(): List<TabLayout.Tab> =
+        (0 until tabs.tabCount).mapNotNull { tabs.getTabAt(it) }
+            .filter { it.tag == null || it.tag is DrawerGroup }
 
     // True once the press is a drag: the tab's own click and long-press
     // see none of it.
@@ -128,9 +126,9 @@ class TabReorder(
     private fun start(view: View) {
         closeMenu?.invoke()
         closeMenu = null
-        val group = groupTabs()
+        val group = movableTabs()
         groupViews = group.map { it.view }
-        ids = group.map { (it.tag as DrawerGroup).id }
+        ids = group.map { (it.tag as? DrawerGroup)?.id }
         from = groupViews.indexOf(view)
         target = from
         startScrollX = tabs.scrollX
@@ -148,8 +146,7 @@ class TabReorder(
         view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
     }
 
-    // The held tab under the finger, kept within the group tabs' span, and
-    // the tabs between its old and new place moved over by its width.
+    // 指の下のタブを動かせるタブの範囲内に保ち、通過したタブを幅ぶんずらす。
     private fun follow(rawX: Float) {
         val view = dragging ?: return
         val first = groupViews.first()

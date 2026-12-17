@@ -90,8 +90,9 @@ class DrawerController(
         binding.drawerTabs,
         indicatorColor = { tabIndicatorColor },
         animationMs = { Animations.duration(viewModel.state.value.prefs, it) }
-    ) { names ->
-        viewModel.setGroupOrder(com.supernova.launcher.data.DrawerGroupType.TAB, names)
+    ) { order ->
+        val allIndex = order.indexOfFirst { it == null }.takeIf { it >= 0 } ?: 0
+        viewModel.setTabOrder(allIndex, order.filterNotNull())
     }
 
     private fun newCellAdapter(): AppDrawerAdapter = AppDrawerAdapter(
@@ -1333,7 +1334,7 @@ class DrawerController(
         val defaultId = prefs.drawerDefaultTab.takeIf { it.isNotEmpty() }
         val target = defaultId?.let { id ->
             (0 until tabs.tabCount).firstOrNull { (tabs.getTabAt(it)?.tag as? DrawerGroup)?.id == id }
-        } ?: 0
+        } ?: (0 until tabs.tabCount).firstOrNull { tabs.getTabAt(it)?.tag == null } ?: 0
         if (target == tabs.selectedTabPosition) return
         rebuildingTabs = true
         try {
@@ -2437,8 +2438,8 @@ class DrawerController(
             viewModel.drawerTabGroups().firstOrNull { it.id == held.id } ?: held
         }
         val menu = onTabMenu(tab.view, group)
-        // Moved while still held, a group tab leaves its menu to be dragged.
-        if (menu != null && group != null) tabReorder.arm(tab.view) { menu.dismiss() }
+        // 「すべて」タブとグループタブは、メニューを開いたまま動かせる。
+        if (menu != null) tabReorder.arm(tab.view) { menu.dismiss() }
         return true
     }
 
@@ -2479,14 +2480,15 @@ class DrawerController(
     private fun allTabLabel(): String =
         binding.root.context.getString(R.string.drawer_all) + if (hiddenAppsShown) "*" else ""
 
-    // The bar's tabs in order: All, Work, the group tabs (none while the bar
-    // is off), Private. Added unselected; see rebuildTabs.
+    // タブバーの並び。「すべて」は並べ替え可能な位置（グループタブの中）に置き、
+    // Work は従来どおり「すべて」の直後、Private は最後。すべて未選択で追加する。
     private fun addTabs(
         groups: List<DrawerGroup>,
         content: DrawerTabContent,
         all: Boolean,
         work: Boolean,
-        private: Boolean
+        private: Boolean,
+        allIndex: Int
     ) {
         val tabs = binding.drawerTabs
         val context = binding.root.context
@@ -2496,15 +2498,22 @@ class DrawerController(
             if (content.showsIcon) tab.icon = icon()
             tabs.addTab(tab, false)
         }
-        if (all) {
-            add(null, allTabLabel()) { TabIcons.glyph(context, TabIcons.ALL) }
-        }
-        if (work) {
+        val ordered = groups.toMutableList<Any?>()
+        if (all) ordered.add(allIndex.coerceIn(0, ordered.size), null)
+        if (work && !all) {
             add(WorkTab, context.getString(R.string.drawer_work)) { TabIcons.glyph(context, TabIcons.WORK) }
         }
-        groups.forEach { group ->
-            add(group, group.name) {
-                customTabIcon(group)?.let { TabIcons.Untinted(it) } ?: TabIcons.groupGlyph(context, group.name)
+        ordered.forEach { entry ->
+            when (entry) {
+                null -> {
+                    add(null, allTabLabel()) { TabIcons.glyph(context, TabIcons.ALL) }
+                    if (work) {
+                        add(WorkTab, context.getString(R.string.drawer_work)) { TabIcons.glyph(context, TabIcons.WORK) }
+                    }
+                }
+                is DrawerGroup -> add(entry, entry.name) {
+                    customTabIcon(entry)?.let { TabIcons.Untinted(it) } ?: TabIcons.groupGlyph(context, entry.name)
+                }
             }
         }
         if (private) {
@@ -2523,7 +2532,7 @@ class DrawerController(
         val tabsOff = tabBarMode == DrawerTabBar.NONE
         val hideAll = prefs.drawerHideAllTab && groups.isNotEmpty() && !tabsOff
         val key = "${tabBarMode.name}|${groups.joinToString { "${it.id}:${it.name}:${it.order}:${iconKey(it)}" }}|" +
-            "$workTab|$privateTab|$hideAll|${prefs.drawerDefaultTab}|${prefs.drawerTabContent.name}"
+            "$workTab|$privateTab|$hideAll|${prefs.drawerDefaultTab}|${prefs.drawerAllTabIndex}|${prefs.drawerTabContent.name}"
         if (key == renderedTabsKey) return
         renderedTabsKey = key
         // A dragged tab and the ones it moved stay offset until here, where
@@ -2560,7 +2569,8 @@ class DrawerController(
         // so every rebuild landed on the default tab.
         addTabs(
             if (tabsOff) emptyList() else groups, prefs.drawerTabContent,
-            all = !hideAll, work = workTab && !tabsOff, private = privateTab
+            all = !hideAll, work = workTab && !tabsOff, private = privateTab,
+            allIndex = prefs.drawerAllTabIndex
         )
         // Held, a tab opens its menu. Every view, reused ones too: TabLayout
         // pools them, and a reused one keeps the listener of the tab it had.
@@ -2580,10 +2590,11 @@ class DrawerController(
             else -> indexOf { it == null }
         }
         // The default tab is stored by the group's id (its name, for one
-        // from before ids).
+        // from before ids); "" is All, wherever it now sits.
         val defaultId = prefs.drawerDefaultTab.takeIf { it.isNotEmpty() }
         val target = kept
             ?: defaultId?.let { id -> indexOf { it is DrawerGroup && it.id == id } }
+            ?: indexOf { it == null }
             ?: 0
         rebuildingTabs = true
         try {

@@ -11,13 +11,15 @@ import com.supernova.launcher.data.LaunchableApp
 sealed class GroupListRow {
     abstract val key: String
 
-    // The drawer's tab bar as the groups make it: the built-in tabs (All,
-    // Work), then the groups', with the tab the drawer opens on picked out
-    // over a few of its apps. barHidden: the bar is off, and says so instead.
+    // ドロワーのタブバーをグループ設定どおりに並べたプレビュー。「すべて」と
+    // Work タブ、グループタブを含み、ドロワーが開くタブを選んだ状態にする。
     data class Preview(
-        val builtIn: List<String>,
+        val allLabel: String?,
+        val workLabel: String?,
+        // 並べ替え可能なタブ（グループタブ）の中での「すべて」の位置。
+        val allIndex: Int,
         val tabs: List<String>,
-        // The tabs' group ids, and the default tab's (Pref.drawerDefaultTab).
+        // グループタブの id と、既定タブの id（Pref.drawerDefaultTab）。
         val tabIds: List<String>,
         val defaultTab: String,
         val apps: List<LaunchableApp>,
@@ -25,10 +27,31 @@ sealed class GroupListRow {
     ) : GroupListRow() {
         override val key: String get() = "preview"
 
-        val labels: List<String> get() = builtIn + tabs
+        private fun entries(): List<Pair<String, String>> {
+            val cells = tabs.mapIndexed { i, name -> tabIds.getOrNull(i).orEmpty() to name }.toMutableList()
+            if (allLabel != null) cells.add(allIndex.coerceIn(0, cells.size), "" to allLabel)
+            if (workLabel != null) {
+                val at = if (allLabel != null) cells.indexOfFirst { it.first == "" }.coerceAtLeast(0) + 1 else 0
+                cells.add(at.coerceIn(0, cells.size), WORK_ID to workLabel)
+            }
+            return cells
+        }
 
-        // The default tab, else the first, as the drawer picks.
-        val selected: Int get() = tabIds.indexOf(defaultTab).let { if (it < 0) 0 else it + builtIn.size }
+        val labels: List<String> get() = entries().map { it.second }
+
+        // 既定タブ。空文字は「すべて」を表す。未指定なら先頭。
+        val selected: Int
+            get() {
+                val cells = entries()
+                val wanted = defaultTab
+                val index = if (wanted.isEmpty()) cells.indexOfFirst { it.first == "" }
+                else cells.indexOfFirst { it.first == wanted }
+                return if (index < 0) 0 else index
+            }
+
+        private companion object {
+            const val WORK_ID = "\u0000work"
+        }
     }
 
     data class Header(@StringRes val title: Int) : GroupListRow() {

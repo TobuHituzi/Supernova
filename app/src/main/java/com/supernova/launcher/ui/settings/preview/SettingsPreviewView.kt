@@ -1386,22 +1386,35 @@ class SettingsPreviewView @JvmOverloads constructor(
         val tabs = android.view.LayoutInflater.from(context)
             .inflate(R.layout.preview_drawer_tabs, this, false) as com.google.android.material.tabs.TabLayout
         styleTabs(tabs, prefs, resolved)
-        // All, Work and the group tabs, each with the group id it stands for.
+        // 「すべて」、Work、グループタブをドロワーと同じ順序で並べる。
         val all = !prefs.drawerHideAllTab || groups.isEmpty()
         val glyph = com.supernova.launcher.ui.TabIcons
-        val entries = buildList {
-            if (all) add(Triple(null, context.getString(R.string.drawer_all)) { glyph.glyph(context, glyph.ALL) })
-            if (work) add(Triple(null, context.getString(R.string.drawer_work)) { glyph.glyph(context, glyph.WORK) })
-            groups.forEach { group -> add(Triple(group.id, group.name) { glyph.groupGlyph(context, group.name) }) }
+        val cells = groups.map { group ->
+            Triple(group.id, group.name) { glyph.groupGlyph(context, group.name) }
+        }.toMutableList()
+        if (all) {
+            cells.add(
+                prefs.drawerAllTabIndex.coerceIn(0, cells.size),
+                Triple("", context.getString(R.string.drawer_all)) { glyph.glyph(context, glyph.ALL) }
+            )
+        }
+        if (work) {
+            val afterAll = if (all) cells.indexOfFirst { it.first == "" }.coerceAtLeast(0) + 1 else 0
+            cells.add(
+                afterAll.coerceIn(0, cells.size),
+                Triple(WORK_TAB_ID, context.getString(R.string.drawer_work)) { glyph.glyph(context, glyph.WORK) }
+            )
         }
         val content = prefs.drawerTabContent
-        entries.forEach { (_, label, icon) ->
+        cells.forEach { (_, label, icon) ->
             val tab = tabs.newTab()
             tab.text = if (content.showsLabel) label else null
             if (content.showsIcon) tab.icon = icon()
             tabs.addTab(tab, false)
         }
-        val selected = entries.indexOfFirst { it.first != null && it.first == prefs.drawerDefaultTab }.coerceAtLeast(0)
+        val default = prefs.drawerDefaultTab
+        val selected = if (default.isEmpty()) cells.indexOfFirst { it.first == "" }.coerceAtLeast(0)
+        else cells.indexOfFirst { it.first == default }.coerceAtLeast(0)
         tabs.getTabAt(selected)?.select()
         return tabs
     }
@@ -1721,6 +1734,7 @@ class SettingsPreviewView @JvmOverloads constructor(
     }
 
     private companion object {
+        const val WORK_TAB_ID = "\u0000work"
         // The home bar's height and side inset, with room above and below.
         const val SEARCH_BAR_HEIGHT_DP = 56
         const val SEARCH_BAR_INSET_DP = 16

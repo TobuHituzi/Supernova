@@ -332,6 +332,8 @@ data class LauncherPrefs(
     // implicit All tab is suppressed once groups exist.
     val drawerDefaultTab: String = "",
     val drawerHideAllTab: Boolean = false,
+    // 並べ替え可能なタブ（「すべて」とグループタブ）の中での「すべて」タブの位置。
+    val drawerAllTabIndex: Int = 0,
     val labelSize: Int = 12,
     // Per-context (dock/drawer/folder) label overrides as one JSON document
     // (see ui/LabelConfig); "" = every context inherits the desktop labels.

@@ -1526,6 +1526,11 @@ class LauncherViewModel(
         }
     }
 
+    // タブバーのドラッグ後の並び。グループタブの順序と「すべて」タブの位置を保存する。
+    fun setTabOrder(allIndex: Int, tabIds: List<String>) {
+        viewModelScope.launch { preferences.setDrawerTabOrder(allIndex, tabIds) }
+    }
+
     // A drag on the Drawer groups page that may carry a group from one card
     // to the other (#267): both kinds' order, any group in the other list
     // retyped as the group page's Show as does. A tab turned folder is no

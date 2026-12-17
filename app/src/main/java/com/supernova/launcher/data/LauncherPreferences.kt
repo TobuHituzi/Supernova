@@ -143,6 +143,14 @@ class LauncherPreferences(private val context: Context) {
         context.supernovaStore.edit { prefs -> editDrawerGroups(prefs, transform) }
     }
 
+    // タブバーの並びを一度に保存する。「すべて」タブの位置とグループタブの順序。
+    suspend fun setDrawerTabOrder(allIndex: Int, tabIds: List<String>) {
+        context.supernovaStore.edit { prefs ->
+            editDrawerGroups(prefs) { DrawerGroupOrder.reordered(it, DrawerGroupType.TAB, tabIds) }
+            prefs[Pref.drawerAllTabIndex.key] = Pref.drawerAllTabIndex.clamped(allIndex)
+        }
+    }
+
     suspend fun setGestureBinding(gesture: String, encoded: String) {
         context.supernovaStore.edit { prefs ->
             val current = prefs[Pref.gestureBindings.key].orEmpty()

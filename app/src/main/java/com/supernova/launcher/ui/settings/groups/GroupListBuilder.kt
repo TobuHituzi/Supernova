@@ -68,19 +68,19 @@ class GroupListBuilder(private val context: Context, private val viewModel: Laun
     private fun preview(tabs: List<DrawerGroup>, apps: List<LaunchableApp>): GroupListRow.Preview {
         val prefs = viewModel.state.value.prefs
         val work = viewModel.workTabActive()
-        val builtIn = buildList {
-            if (!prefs.drawerHideAllTab) add(context.getString(R.string.drawer_all))
-            if (work) add(context.getString(R.string.drawer_work))
-        }
+        val allShown = !prefs.drawerHideAllTab
+        val builtInEmpty = !allShown && !work
         val opensOn = tabs.firstOrNull { it.id == prefs.drawerDefaultTab }
-            ?: tabs.first().takeIf { builtIn.isEmpty() }
+            ?: tabs.first().takeIf { builtInEmpty }
         val shown = when {
             opensOn != null -> apps.filter { viewModel.hiddenKey(it) in opensOn.members }
-            prefs.drawerHideAllTab -> apps.filter { it.work }
+            !allShown -> apps.filter { it.work }
             else -> mainList(apps, work)
         }
         return GroupListRow.Preview(
-            builtIn = builtIn,
+            allLabel = if (allShown) context.getString(R.string.drawer_all) else null,
+            workLabel = if (work) context.getString(R.string.drawer_work) else null,
+            allIndex = prefs.drawerAllTabIndex,
             tabs = tabs.map { it.name },
             tabIds = tabs.map { it.id },
             defaultTab = prefs.drawerDefaultTab,

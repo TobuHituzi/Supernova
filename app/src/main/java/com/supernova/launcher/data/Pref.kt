@@ -244,6 +244,7 @@ object Pref {
     val drawerWorkTab = bool("drawer_work_tab")
     val drawerDefaultTab = text("drawer_default_tab")
     val drawerHideAllTab = bool("drawer_hide_all_tab")
+    val drawerAllTabIndex = int("drawer_all_tab_index", 0..100)
     val labelSize = int("label_size", LABEL_SIZE_MIN..LABEL_SIZE_MAX)
     val labelConfig = text("label_config")
     val labelColor = text("label_color")
