@@ -26,6 +26,9 @@
     <!-- View tag: the app a drawer icon view shows, or is waiting for while
          its icon renders off the main thread (AppDrawerAdapter.bindIcon). -->
     <item name="tag_icon_app" type="id" />
+    <!-- View tag: the AppDrawerAdapter.FolderEntry a drawer folder tile/row
+         renders, so a drag can offer it as a drop target. -->
+    <item name="tag_drawer_folder" type="id" />
     <!-- View tag: the hold-to-repeat a stepper button runs (Steppers). -->
     <item name="tag_stepper_repeat" type="id" />
     <!-- View tag: the nudge an icon's swipe is playing (IconSwipeNudge). -->

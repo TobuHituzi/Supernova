@@ -147,6 +147,14 @@ class LiveDragController(
         // Whether the payload could go into a folder with the dock slot's item.
         fun canMergeIntoDock(payload: DragPayload, rank: Int): Boolean
 
+        // A drawer folder under the drag, and its hover highlight.
+        fun drawerFolderAt(rawX: Float, rawY: Float): DrawerController.DrawerFolderDrop?
+        fun highlightDrawerFolder(target: DrawerController.DrawerFolderDrop?)
+        // Whether a point is over the drawer's list, where folders can take a drop.
+        fun drawerDragAreaContains(rawX: Float, rawY: Float): Boolean
+        // Adds a dragged drawer app to a drawer folder.
+        fun addAppToDrawerFolder(app: LaunchableApp, group: com.supernova.launcher.data.DrawerGroup): Boolean
+
     }
 
     // A drag that stays in the window its item was pressed in for as long as
@@ -263,6 +271,10 @@ class LiveDragController(
     // drag, it goes even while in view.
     private var dragSourcePage: Int? = null
     private var dragFromDrawer = false
+    // A drag picked up in the open drawer keeps it open while the finger stays
+    // over its list, so drawer folders can take the drop; moving out toward
+    // home closes the drawer as before (leaveDrawerForDrag).
+    private var drawerKeptForDrag = false
     // The window an armed press, or the live drag it became, takes its
     // touches from when that isn't this activity's: a drawer folder's card
     // is a window of its own, and the activity never sees its touches (see
@@ -325,6 +337,7 @@ class LiveDragController(
         data class Zone(val view: View) : DragTarget
         data class Dock(val slot: View, val rank: Int) : DragTarget
         data class Workspace(val canvas: ViewGroup, val page: Int) : DragTarget
+        data class DrawerFolder(val target: DrawerController.DrawerFolderDrop) : DragTarget
     }
 
 
@@ -767,6 +780,10 @@ class LiveDragController(
         dragSourcePage = (payload as? DragPayload.ExistingItem)?.itemId?.let(::itemById)
             ?.takeIf { it.container == ContainerType.WORKSPACE }?.page
         dragFromDrawer = payload.isNew
+        // A drawer app dragged within the open drawer stays over it so its
+        // folders are drop targets; leaving the list closes the drawer.
+        drawerKeptForDrag = dragFromDrawer && window == null &&
+            payload is DragPayload.DrawerApp && host.drawerExpanded
         dragWindow = window
         activeDragPayload = payload
         dragPointerId = pendingDragPointerId.takeIf { ev.findPointerIndex(it) >= 0 } ?: ev.getPointerId(0)
@@ -811,11 +828,12 @@ class LiveDragController(
         if (payload is DragPayload.ExistingItem && host.activeResizeFrame?.itemId == payload.itemId) {
             host.activeResizeFrame?.visibility = View.INVISIBLE
         }
-        showDropTargetBar()
+        if (!drawerKeptForDrag) showDropTargetBar()
         startIconWiggle()
         watchDragPage(true)
-        // A new item leaves what it was picked from for the home screen.
-        if (dragFromDrawer) host.closeItemSources()
+        // A new item leaves what it was picked from for the home screen. One
+        // kept over the drawer waits until the finger leaves the list.
+        if (dragFromDrawer && !drawerKeptForDrag) host.closeItemSources()
         // Edit mode ends with any drag, as it did for a widget from its add
         // sheet: the sheet slides away and the page zooms back to full size
         // under the drag. Kept open, the zoomed page took drops a couple of
@@ -968,6 +986,7 @@ class LiveDragController(
         lastDragRawX = rawX
         lastDragRawY = rawY
         dragLayer.moveTo(rawX, rawY)
+        if (drawerKeptForDrag && !host.drawerDragAreaContains(rawX, rawY)) leaveDrawerForDrag()
         val target = findDragTarget(rawX, rawY)
         if (target != dragTarget) {
             leaveDragTarget(dragTarget)
@@ -976,7 +995,16 @@ class LiveDragController(
         }
         if (target is DragTarget.Workspace) hoverWorkspace(target, rawX, rawY)
         showDockMerge(if (target is DragTarget.Dock && dockMerge(target)) target.slot else null)
-        trackEdgeFlip(rawX, rawY)
+        if (!drawerKeptForDrag) trackEdgeFlip(rawX, rawY) else trackEdgeFlip(0f, -Float.MAX_VALUE)
+    }
+
+    // The drag left the open drawer's list for the home screen: close the
+    // drawer and bring back the home drop targets as a drawer drag always did.
+    private fun leaveDrawerForDrag() {
+        if (!drawerKeptForDrag) return
+        drawerKeptForDrag = false
+        host.closeItemSources()
+        showDropTargetBar()
     }
 
     // A dock icon the picture's centre sits in the middle of: a drop there
@@ -1017,6 +1045,12 @@ class LiveDragController(
     private fun findDragTarget(rawX: Float, rawY: Float): DragTarget {
         val x = rawX.toInt()
         val y = rawY.toInt()
+        if (drawerKeptForDrag) {
+            if (activeDragPayload is DragPayload.DrawerApp) {
+                host.drawerFolderAt(rawX, rawY)?.let { return DragTarget.DrawerFolder(it) }
+            }
+            return DragTarget.None
+        }
         if (binding.dropTargetBar.alpha > 0f) {
             for (zone in dropZoneActions.keys) {
                 if (zone.isVisible && zone.screenRect().contains(x, y)) return DragTarget.Zone(zone)
@@ -1113,7 +1147,11 @@ class LiveDragController(
     }
 
     private fun enterDragTarget(target: DragTarget) {
-        if (target is DragTarget.Zone) target.view.setBackgroundColor(DROP_ZONE_HIGHLIGHT)
+        when (target) {
+            is DragTarget.Zone -> target.view.setBackgroundColor(DROP_ZONE_HIGHLIGHT)
+            is DragTarget.DrawerFolder -> host.highlightDrawerFolder(target.target)
+            else -> Unit
+        }
     }
 
     private fun leaveDragTarget(target: DragTarget) {
@@ -1123,6 +1161,7 @@ class LiveDragController(
                 drops.cancelReorderPreview(animate = true)
                 dragGrid.hide(animate = true)
             }
+            is DragTarget.DrawerFolder -> host.highlightDrawerFolder(null)
             else -> Unit
         }
     }
@@ -1259,6 +1298,7 @@ class LiveDragController(
     }
 
     private fun onLiveDragRelease(rawX: Float, rawY: Float) {
+        if (drawerKeptForDrag && !host.drawerDragAreaContains(rawX, rawY)) leaveDrawerForDrag()
         // Before the bar goes: with animations off it hides at once, and the
         // zones, hit-tested only while it shows, never took a drop.
         val target = findDragTarget(rawX, rawY)
@@ -1274,7 +1314,10 @@ class LiveDragController(
         showDockMerge(null)
         // Leaving a workspace target here would wipe the reorder preview the
         // drop is about to commit; onDropToWorkspace clears it itself.
-        if (dragTarget is DragTarget.Zone) leaveDragTarget(dragTarget)
+        when (dragTarget) {
+            is DragTarget.Zone, is DragTarget.DrawerFolder -> leaveDragTarget(dragTarget)
+            else -> Unit
+        }
         dragTarget = DragTarget.None
 
         when (target) {
@@ -1297,6 +1340,19 @@ class LiveDragController(
                     markSettling(payload)
                     dragLayer.settle(dockIconRect(target.slot, prefs), settleMs) { finishDrag(accepted = true) }
                     return
+                }
+            }
+            is DragTarget.DrawerFolder -> if (!desktopLocked) {
+                val app = (payload as? DragPayload.DrawerApp)?.app
+                if (app != null) {
+                    val iconView = target.target.view.findViewById<View>(R.id.appIcon) ?: target.target.view
+                    val folderRect = RectF(iconView.screenRect())
+                    if (host.addAppToDrawerFolder(app, target.target.group)) {
+                        dropHaptic(landed = true)
+                        markSettling(payload)
+                        dragLayer.settle(folderRect, settleMs) { finishDrag(accepted = true) }
+                        return
+                    }
                 }
             }
             is DragTarget.Workspace -> if (!desktopLocked) {
@@ -1646,6 +1702,8 @@ class LiveDragController(
         val prefs = viewModel.state.value.prefs
         dragSourceView = null
         dragFromDrawer = false
+        drawerKeptForDrag = false
+        host.highlightDrawerFolder(null)
         // A fly-back's picture lands exactly over the source, so the source is
         // simply there as the picture goes: fading in from nothing would leave
         // its cells empty for a frame. Wherever else the picture went (a cancel

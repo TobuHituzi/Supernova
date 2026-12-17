@@ -129,6 +129,64 @@ class DrawerController(
     // A folder of this many was touched, or let go of.
     var onFolderTouched: ((Int, Boolean) -> Unit)? = null
 
+    // A drawer folder under a drag, and the view showing it.
+    class DrawerFolderDrop(val group: DrawerGroup, val view: View)
+
+    private val folderHitRect = android.graphics.Rect()
+    private var highlightedFolder: View? = null
+    private var highlightedBackground: android.graphics.drawable.Drawable? = null
+    private val folderHighlight by lazy {
+        android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = context.dp(12).toFloat()
+            setColor(0x33FFFFFF)
+        }
+    }
+
+    // The drawer stays open during an in-drawer drag, so folders remain drop
+    // targets. Only reaching the very top edge (above the top row of icons)
+    // closes it to reach the home screen, as a drawer drag did before.
+    fun dragAreaContains(rawX: Float, rawY: Float): Boolean {
+        if (!isVisible) return false
+        return rawY >= context.dp(24)
+    }
+
+    // The drawer folder view under a screen point, if any (current list or
+    // paged pages). Used while dragging an app inside the open drawer.
+    fun folderTargetAt(rawX: Float, rawY: Float): DrawerFolderDrop? {
+        if (!isVisible) return null
+        return findFolderUnder(binding.drawerListContainer, rawX.toInt(), rawY.toInt())
+    }
+
+    private fun findFolderUnder(view: View, x: Int, y: Int): DrawerFolderDrop? {
+        if (view.visibility != View.VISIBLE) return null
+        val entry = view.getTag(R.id.tag_drawer_folder) as? AppDrawerAdapter.FolderEntry
+        if (entry != null && view.getGlobalVisibleRect(folderHitRect) && folderHitRect.contains(x, y)) {
+            return DrawerFolderDrop(entry.group, view)
+        }
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) {
+                findFolderUnder(view.getChildAt(i), x, y)?.let { return it }
+            }
+        }
+        return null
+    }
+
+    // Highlights the folder a dragged app would join, using the same faint
+    // rounded highlight as the drop-zone hover.
+    fun highlightFolderTarget(target: DrawerFolderDrop?) {
+        val view = target?.view
+        if (highlightedFolder === view) return
+        highlightedFolder?.let { old ->
+            old.background = highlightedBackground
+            highlightedBackground = null
+        }
+        highlightedFolder = view
+        if (view != null) {
+            highlightedBackground = view.background
+            view.background = folderHighlight
+        }
+    }
+
     private var populated = false
     private var needsRefresh = false
     // A badge moved while the sheet was closed; the next open rebinds rows.
