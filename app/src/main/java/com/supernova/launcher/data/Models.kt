@@ -493,6 +493,8 @@ data class LauncherPrefs(
     // Search window presentation: IMMERSIVE (full-screen, the original) or
     // WINDOW (floating rounded card).
     val searchWindowMode: SearchWindowMode = SearchWindowMode.IMMERSIVE,
+    // 検索キーを押したときの既定の動作。
+    val searchDefaultAction: SearchDefaultAction = SearchDefaultAction.TOP_HIT,
     // App results as one horizontal strip instead of vertical rows. On by
     // default.
     val searchAppsOneRow: Boolean = true,

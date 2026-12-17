@@ -282,11 +282,10 @@ class SupernovaWidgetHostView(context: Context) : AppWidgetHostView(context) {
 
     // Scrollable content announces itself up front, before the finger has
     // moved far enough for anything to claim the stream.
-    fun hasScrollableContent(): Boolean = scrollsVertically(this)
-
-    // ウィジェットが縦方向にスクロールできるか。1 は内容が下へスクロール
-    // できる（指は上へ動く）、-1 は上へスクロールできる。
-    fun canScrollContentVertically(direction: Int): Boolean = scrollsVertically(this, direction)
+    // direction: 1 は内容が下へスクロールできる（指は上へ動く）、
+    // -1 は上へスクロールできる。null はどちらか一方でも可。
+    fun hasScrollableContent(direction: Int? = null): Boolean =
+        scrollsVertically(this, direction)
 
     // The workspace pager calls this on children when it takes over the
     // gesture for a page swipe.

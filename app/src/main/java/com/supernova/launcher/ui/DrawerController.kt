@@ -138,17 +138,15 @@ class DrawerController(
     private val folderHighlight by lazy {
         android.graphics.drawable.GradientDrawable().apply {
             cornerRadius = context.dp(12).toFloat()
-            setColor(0x33FFFFFF)
+            setColor(FOLDER_HIGHLIGHT_COLOR)
         }
     }
 
     // The drawer stays open during an in-drawer drag, so folders remain drop
     // targets. Only reaching the very top edge (above the top row of icons)
     // closes it to reach the home screen, as a drawer drag did before.
-    fun dragAreaContains(rawX: Float, rawY: Float): Boolean {
-        if (!isVisible) return false
-        return rawY >= context.dp(24)
-    }
+    fun dragAreaContains(rawY: Float): Boolean =
+        isVisible && rawY >= context.dp(DRAG_HOME_EDGE_DP)
 
     // The drawer folder view under a screen point, if any (current list or
     // paged pages). Used while dragging an app inside the open drawer.
@@ -158,17 +156,20 @@ class DrawerController(
     }
 
     private fun findFolderUnder(view: View, x: Int, y: Int): DrawerFolderDrop? {
-        if (view.visibility != View.VISIBLE) return null
-        val entry = view.getTag(R.id.tag_drawer_folder) as? AppDrawerAdapter.FolderEntry
-        if (entry != null && view.getGlobalVisibleRect(folderHitRect) && folderHitRect.contains(x, y)) {
-            return DrawerFolderDrop(entry.group, view)
+        val entry = if (view.visibility == View.VISIBLE) {
+            view.getTag(R.id.tag_drawer_folder) as? AppDrawerAdapter.FolderEntry
+        } else {
+            null
         }
-        if (view is ViewGroup) {
-            for (i in 0 until view.childCount) {
-                findFolderUnder(view.getChildAt(i), x, y)?.let { return it }
-            }
+        return when {
+            entry != null && view.getGlobalVisibleRect(folderHitRect) &&
+                folderHitRect.contains(x, y) -> DrawerFolderDrop(entry.group, view)
+            view is ViewGroup && view.visibility == View.VISIBLE ->
+                (0 until view.childCount).firstNotNullOfOrNull {
+                    findFolderUnder(view.getChildAt(it), x, y)
+                }
+            else -> null
         }
-        return null
     }
 
     // Highlights the folder a dragged app would join, using the same faint
@@ -2540,6 +2541,7 @@ class DrawerController(
 
     // タブバーの並び。「すべて」は並べ替え可能な位置（グループタブの中）に置き、
     // Work は従来どおり「すべて」の直後、Private は最後。すべて未選択で追加する。
+    @Suppress("LongParameterList")
     private fun addTabs(
         groups: List<DrawerGroup>,
         content: DrawerTabContent,
@@ -2579,6 +2581,28 @@ class DrawerController(
         }
     }
 
+    // Held, a tab opens its menu. Every view, reused ones too: TabLayout
+    // pools them, and a reused one keeps the listener of the tab it had.
+    private fun watchTabs(tabs: com.google.android.material.tabs.TabLayout) {
+        for (i in 0 until tabs.tabCount) {
+            val tab = tabs.getTabAt(i) ?: continue
+            tab.view.setOnLongClickListener { openTabMenu(tab) }
+            tabReorder.watch(tab.view)
+        }
+    }
+
+    private fun tabsKey(
+        prefs: LauncherPrefs,
+        groups: List<DrawerGroup>,
+        workTab: Boolean,
+        privateTab: Boolean,
+        hideAll: Boolean
+    ): String {
+        val groupKey = groups.joinToString { "${it.id}:${it.name}:${it.order}:${iconKey(it)}" }
+        return "${prefs.drawerTabBar.name}|$groupKey|$workTab|$privateTab|$hideAll|" +
+            "${prefs.drawerDefaultTab}|${prefs.drawerAllTabIndex}|${prefs.drawerTabContent.name}"
+    }
+
     private fun rebuildTabs(prefs: LauncherPrefs) {
         val tabBarMode = prefs.drawerTabBar
         val groups = viewModel.drawerTabGroups()
@@ -2589,8 +2613,7 @@ class DrawerController(
         val privateTab = privateTabActive() && !privateSectionActive(prefs)
         val tabsOff = tabBarMode == DrawerTabBar.NONE
         val hideAll = prefs.drawerHideAllTab && groups.isNotEmpty() && !tabsOff
-        val key = "${tabBarMode.name}|${groups.joinToString { "${it.id}:${it.name}:${it.order}:${iconKey(it)}" }}|" +
-            "$workTab|$privateTab|$hideAll|${prefs.drawerDefaultTab}|${prefs.drawerAllTabIndex}|${prefs.drawerTabContent.name}"
+        val key = tabsKey(prefs, groups, workTab, privateTab, hideAll)
         if (key == renderedTabsKey) return
         renderedTabsKey = key
         // A dragged tab and the ones it moved stay offset until here, where
@@ -2630,13 +2653,7 @@ class DrawerController(
             all = !hideAll, work = workTab && !tabsOff, private = privateTab,
             allIndex = prefs.drawerAllTabIndex
         )
-        // Held, a tab opens its menu. Every view, reused ones too: TabLayout
-        // pools them, and a reused one keeps the listener of the tab it had.
-        for (i in 0 until tabs.tabCount) {
-            val tab = tabs.getTabAt(i) ?: continue
-            tab.view.setOnLongClickListener { openTabMenu(tab) }
-            tabReorder.watch(tab.view)
-        }
+        watchTabs(tabs)
 
         // The tab the user was on, else the default tab pref, else the first.
         fun indexOf(match: (Any?) -> Boolean): Int? =
@@ -3388,6 +3405,9 @@ class DrawerController(
         // showKeyboard's retries: up to ten, 50ms apart (half a second in
         // all), and how long after the ask a window that gets focus (back)
         // asks again.
+        // ドラッグ中のフォルダーハイライトと、ホームへ抜ける上端ゾーン。
+        const val FOLDER_HIGHLIGHT_COLOR = 0x33FFFFFF
+        const val DRAG_HOME_EDGE_DP = 24
         const val KEYBOARD_TRIES = 10
         const val KEYBOARD_RETRY_MS = 50L
         const val KEYBOARD_FOCUS_WAIT_MS = 1500L

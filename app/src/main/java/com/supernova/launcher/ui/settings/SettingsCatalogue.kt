@@ -12,6 +12,7 @@ import com.supernova.launcher.data.IconShape
 import com.supernova.launcher.data.LauncherPrefs
 import com.supernova.launcher.data.LockMethod
 import com.supernova.launcher.data.Pref
+import com.supernova.launcher.data.SearchDefaultAction
 import com.supernova.launcher.data.SearchWindowMode
 import kotlin.math.roundToInt
 import com.supernova.launcher.ui.BadgePosition
@@ -1209,6 +1210,17 @@ object SettingsCatalogue {
                 ),
                 // How the window looks and behaves, apart from what it finds.
                 SettingItem.Header(R.string.group_search_window),
+                rows.choice(
+                    R.string.search_default_action, SearchDefaultAction.entries,
+                    { it.searchDefaultAction },
+                    {
+                        when (it) {
+                            SearchDefaultAction.TOP_HIT -> R.string.search_default_top_hit
+                            SearchDefaultAction.WEB -> R.string.search_default_web
+                            SearchDefaultAction.APP -> R.string.search_default_app
+                        }
+                    }
+                ) { viewModel.set(Pref.searchDefaultAction, it) },
                 rows.choice(
                     R.string.search_window_mode, SearchWindowMode.entries,
                     { it.searchWindowMode },

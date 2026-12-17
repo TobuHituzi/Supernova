@@ -41,6 +41,18 @@ enum class LockMethod {
     object Names : SettingEnumSerializer<LockMethod>("LockMethod", entries, ACCESSIBILITY)
 }
 
+// What pressing the search (Enter) key does by default: open the top hit
+// (the original behavior), always run a web search, or open the first app
+// result (falling back to a web search when no app matches).
+@kotlinx.serialization.Serializable(with = SearchDefaultAction.Names::class)
+enum class SearchDefaultAction {
+    TOP_HIT,
+    WEB,
+    APP;
+
+    object Names : SettingEnumSerializer<SearchDefaultAction>("SearchDefaultAction", entries, TOP_HIT)
+}
+
 // Whether search opens over the whole screen or in a window.
 @kotlinx.serialization.Serializable(with = SearchWindowMode.Names::class)
 enum class SearchWindowMode {

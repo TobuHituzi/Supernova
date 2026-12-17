@@ -391,33 +391,14 @@ class WidgetController(
             }
             MotionEvent.ACTION_MOVE -> if (scrollingWidget == null) {
                 val widget = touchedWidget
-                if (widget != null) {
-                    val dx = ev.rawX - touchedDownX
-                    val dy = ev.rawY - touchedDownY
-                    val movedPastSlop = abs(dx) > touchSlop || abs(dy) > touchSlop
-                    if (movedPastSlop) {
-                        val clearUp = dy < 0f && -dy > abs(dx) * 1.2f
-                        val scrollable = widget.hasScrollableContent()
-                        val claim = when {
-                            // スクロール可能なウィジェットは縦ドラッグを保持する。
-                            // ただし指が明確に上へ動き、ウィジェットがその方向へ
-                            // もうスクロールできない場合を除く。
-                            scrollable -> !clearUp || widget.canScrollContentVertically(1)
-                            // ストリームを消費するだけのウィジェットは、明確な
-                            // 上フリックをランチャーに残す。
-                            widget.contentOwnsTouch -> !clearUp
-                            else -> false
-                        }
-                        if (claim) {
-                            scrollingWidget = widget
-                            // 引き継ぐ前に detector は down と途中の move を
-                            // 見ている。中途半端なスワイプが発火しないよう解除する。
-                            val cancel = MotionEvent.obtain(ev)
-                            cancel.action = MotionEvent.ACTION_CANCEL
-                            host.cancelGesture(cancel)
-                            cancel.recycle()
-                        }
-                    }
+                if (widget != null && widgetClaimsGesture(widget, ev)) {
+                    scrollingWidget = widget
+                    // 引き継ぐ前に detector は down と途中の move を
+                    // 見ている。中途半端なスワイプが発火しないよう解除する。
+                    val cancel = MotionEvent.obtain(ev)
+                    cancel.action = MotionEvent.ACTION_CANCEL
+                    host.cancelGesture(cancel)
+                    cancel.recycle()
                 }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
@@ -428,6 +409,25 @@ class WidgetController(
             }
         }
         return scrollingWidget != null
+    }
+
+    // 最初の move で、ウィジェットがこのジェスチャーを自分のものにするか。
+    private fun widgetClaimsGesture(widget: SupernovaWidgetHostView, ev: MotionEvent): Boolean {
+        val dx = ev.rawX - touchedDownX
+        val dy = ev.rawY - touchedDownY
+        if (abs(dx) <= touchSlop && abs(dy) <= touchSlop) return false
+        // 明確な上フリック：上方向が横方向より十分に大きい。
+        val clearUp = dy < 0f && -dy > abs(dx) * CLEAR_UP_RATIO
+        return when {
+            // スクロール可能なウィジェットは縦ドラッグを保持する。ただし
+            // 指が明確に上へ動き、ウィジェットがその方向へもうスクロール
+            // できない場合を除く。
+            widget.hasScrollableContent() -> !clearUp || widget.hasScrollableContent(1)
+            // ストリームを消費するだけのウィジェットは、明確な上フリックを
+            // ランチャーに残す。
+            widget.contentOwnsTouch -> !clearUp
+            else -> false
+        }
     }
 
     // For a second finger on a widget handling the stream (#523): the
@@ -1101,6 +1101,8 @@ class WidgetController(
         // A setup screen that answers "cancel" sooner than this closed itself.
         private const val QUICK_SETUP_CANCEL_MS = 1500L
         private const val MS_PER_S = 1000
+        // 上フリックとみなす縦横比。
+        private const val CLEAR_UP_RATIO = 1.2f
         // Widget resize: each snap to a new cell edge eases there.
         private const val RESIZE_SNAP_MS = 120L
         // The dim behind the padding dialog, which previews on the home screen.

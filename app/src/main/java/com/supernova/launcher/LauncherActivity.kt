@@ -5102,19 +5102,21 @@ class LauncherActivity :
     }
 
     override fun drawerDragAreaContains(rawX: Float, rawY: Float): Boolean =
-        ::drawer.isInitialized && drawer.dragAreaContains(rawX, rawY)
+        ::drawer.isInitialized && drawer.dragAreaContains(rawY)
 
     override fun addAppToDrawerFolder(
         app: LaunchableApp,
         group: com.supernova.launcher.data.DrawerGroup
     ): Boolean {
-        val stored = viewModel.drawerFolderGroups().firstOrNull { it.id == group.id } ?: return false
-        if (viewModel.hiddenKey(app) in stored.members) return false
-        viewModel.setGroupMembership(
-            stored.id,
-            mapOf(com.supernova.launcher.data.GroupPick.App(app) to true)
-        )
-        return true
+        val stored = viewModel.drawerFolderGroups().firstOrNull { it.id == group.id }
+        val added = stored != null && viewModel.hiddenKey(app) !in stored.members
+        if (added && stored != null) {
+            viewModel.setGroupMembership(
+                stored.id,
+                mapOf(com.supernova.launcher.data.GroupPick.App(app) to true)
+            )
+        }
+        return added
     }
 
     // The dock's top on screen, which a folder card opened over the home

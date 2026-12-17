@@ -132,6 +132,7 @@ object Pref {
     private const val LABEL_SIZE_MIN = 9
     private const val LABEL_SIZE_MAX = 18
     private const val DAY_LAST_MINUTE = 1439
+    private const val DRAWER_ALL_TAB_INDEX_MAX = 100
 
     // The feed's rows of shortcuts.
     private const val FEED_SHORTCUT_ROWS_MAX = 3
@@ -244,7 +245,7 @@ object Pref {
     val drawerWorkTab = bool("drawer_work_tab")
     val drawerDefaultTab = text("drawer_default_tab")
     val drawerHideAllTab = bool("drawer_hide_all_tab")
-    val drawerAllTabIndex = int("drawer_all_tab_index", 0..100)
+    val drawerAllTabIndex = int("drawer_all_tab_index", 0..DRAWER_ALL_TAB_INDEX_MAX)
     val labelSize = int("label_size", LABEL_SIZE_MIN..LABEL_SIZE_MAX)
     val labelConfig = text("label_config")
     val labelColor = text("label_color")
@@ -320,6 +321,7 @@ object Pref {
     val searchShortcuts = bool("search_shortcuts")
     val searchFolders = bool("search_folders")
     val searchWindowMode = choice("search_window_mode", SearchWindowMode.entries)
+    val searchDefaultAction = choice("search_default_action", SearchDefaultAction.entries)
     val searchAppsOneRow = bool("search_apps_one_row")
     val searchContactCards = bool("search_contact_cards")
     val searchCards = bool("search_cards")

@@ -782,8 +782,7 @@ class LiveDragController(
         dragFromDrawer = payload.isNew
         // A drawer app dragged within the open drawer stays over it so its
         // folders are drop targets; leaving the list closes the drawer.
-        drawerKeptForDrag = dragFromDrawer && window == null &&
-            payload is DragPayload.DrawerApp && host.drawerExpanded
+        drawerKeptForDrag = keepsDrawerOpen(payload, window)
         dragWindow = window
         activeDragPayload = payload
         dragPointerId = pendingDragPointerId.takeIf { ev.findPointerIndex(it) >= 0 } ?: ev.getPointerId(0)
@@ -825,9 +824,7 @@ class LiveDragController(
         // old cells until the drop. It is back once the drag is over
         // (onDragEnded), around the widget's new cells if the drop's rebind
         // has landed by then (onPageBound re-anchors it).
-        if (payload is DragPayload.ExistingItem && host.activeResizeFrame?.itemId == payload.itemId) {
-            host.activeResizeFrame?.visibility = View.INVISIBLE
-        }
+        hideResizeFrameFor(payload)
         if (!drawerKeptForDrag) showDropTargetBar()
         startIconWiggle()
         watchDragPage(true)
@@ -843,6 +840,14 @@ class LiveDragController(
         val index = ev.findPointerIndex(dragPointerId).takeIf { it >= 0 } ?: 0
         onLiveDragMove(ev.getX(index) + (ev.rawX - ev.x), ev.getY(index) + (ev.rawY - ev.y))
         return true
+    }
+
+    private fun hideResizeFrameFor(payload: DragPayload) {
+        if (payload is DragPayload.ExistingItem &&
+            host.activeResizeFrame?.itemId == payload.itemId
+        ) {
+            host.activeResizeFrame?.visibility = View.INVISIBLE
+        }
     }
 
     private fun itemById(id: String): LauncherItem? =
@@ -1042,15 +1047,23 @@ class LiveDragController(
         }
     }
 
+    // ドロワー内で拾ったアプリは、開いたドロワーの上でドラッグを続ける。
+    private fun keepsDrawerOpen(payload: DragPayload, window: PopupWindow?): Boolean =
+        payload.isNew && window == null &&
+            payload is DragPayload.DrawerApp && host.drawerExpanded
+
+    private fun drawerDragTarget(rawX: Float, rawY: Float): DragTarget =
+        if (activeDragPayload is DragPayload.DrawerApp) {
+            host.drawerFolderAt(rawX, rawY)
+                ?.let { DragTarget.DrawerFolder(it) } ?: DragTarget.None
+        } else {
+            DragTarget.None
+        }
+
     private fun findDragTarget(rawX: Float, rawY: Float): DragTarget {
         val x = rawX.toInt()
         val y = rawY.toInt()
-        if (drawerKeptForDrag) {
-            if (activeDragPayload is DragPayload.DrawerApp) {
-                host.drawerFolderAt(rawX, rawY)?.let { return DragTarget.DrawerFolder(it) }
-            }
-            return DragTarget.None
-        }
+        if (drawerKeptForDrag) return drawerDragTarget(rawX, rawY)
         if (binding.dropTargetBar.alpha > 0f) {
             for (zone in dropZoneActions.keys) {
                 if (zone.isVisible && zone.screenRect().contains(x, y)) return DragTarget.Zone(zone)

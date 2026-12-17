@@ -526,6 +526,10 @@
     <string name="theme_schedule_from">ダーク開始</string>
     <string name="theme_schedule_until">ダーク終了</string>
     <string name="themed_icons_autogen">不足しているテーマアイコンを生成</string>
+    <string name="search_default_action">検索キーの既定の動作</string>
+    <string name="search_default_top_hit">トップヒットを開く</string>
+    <string name="search_default_web">Web検索</string>
+    <string name="search_default_app">最初のアプリを開く</string>
     <string name="search_window_mode">検索ウィンドウのスタイル</string>
     <string name="search_window_immersive">没入型</string>
     <string name="search_window_window">ウィンドウ</string>
