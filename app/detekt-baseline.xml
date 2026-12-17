@@ -78,6 +78,7 @@
     <ID>LargeClass:LauncherRepository.kt$LauncherRepository</ID>
     <ID>LargeClass:LauncherViewModel.kt$LauncherViewModel : AndroidViewModel</ID>
     <ID>LargeClass:LiveDragController.kt$LiveDragController</ID>
+    <ID>LargeClass:SearchController.kt$SearchController</ID>
     <ID>LargeClass:SettingsActivity.kt$SettingsActivity : AppCompatActivity</ID>
     <ID>LargeClass:SettingsCatalogue.kt$SettingsCatalogue</ID>
     <ID>LargeClass:SettingsPreviewView.kt$SettingsPreviewView : FrameLayout</ID>

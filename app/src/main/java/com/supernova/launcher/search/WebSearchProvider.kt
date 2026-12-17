@@ -85,6 +85,20 @@ data class WebEngine(val provider: WebProvider, val customUrl: String = "") {
     }
 }
 
+// The direct target for a search-key default that skips the results
+// (WEB / PLAY_STORE), as link to fallback page; null for the defaults that
+// open a result. webUrl builds the configured engine's search URL.
+fun directDefaultSearchUri(
+    action: com.supernova.launcher.data.SearchDefaultAction,
+    query: String,
+    webUrl: () -> String,
+): Pair<String, String?>? = when (action) {
+    com.supernova.launcher.data.SearchDefaultAction.WEB -> webUrl() to null
+    com.supernova.launcher.data.SearchDefaultAction.PLAY_STORE ->
+        SearchChip.PLAY_STORE.url(query) to SearchChip.PLAY_STORE.fallbackUrl(query)
+    else -> null
+}
+
 // One-tap alternate search targets rendered as a pill row under the web row.
 // Every URL is launched with ACTION_VIEW; a missing handler (no Play Store, no
 // maps app) falls back to the chip's web page, and with nothing to open it

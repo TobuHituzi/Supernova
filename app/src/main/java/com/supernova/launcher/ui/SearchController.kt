@@ -548,15 +548,9 @@ class SearchController(
         if (query.isEmpty()) return
         val prefs = viewModel.state.value.prefs
         // WEB / PLAY_STORE defaults skip the results entirely.
-        val direct = when (prefs.searchDefaultAction) {
-            com.supernova.launcher.data.SearchDefaultAction.WEB ->
-                com.supernova.launcher.search.WebEngine.of(prefs).searchUrl(query) to null
-            com.supernova.launcher.data.SearchDefaultAction.PLAY_STORE ->
-                com.supernova.launcher.search.SearchChip.PLAY_STORE.let {
-                    it.url(query) to it.fallbackUrl(query)
-                }
-            else -> null
-        }
+        val direct = com.supernova.launcher.search.directDefaultSearchUri(
+            prefs.searchDefaultAction, query
+        ) { com.supernova.launcher.search.WebEngine.of(prefs).searchUrl(query) }
         if (direct != null) {
             if (onOpenUri(direct.first, direct.second)) surface.dismiss()
             return
