@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import com.supernova.launcher.data.DrawerGroup
 import com.supernova.launcher.data.DrawerGroupType
 import com.supernova.launcher.data.LaunchableApp
+import com.supernova.launcher.ui.DrawerTabSlot
 
 // One line of the Drawer groups page's list. Each keeps one key for as long
 // as it is on the page, so a change moves and rebinds rows rather than
@@ -11,15 +12,17 @@ import com.supernova.launcher.data.LaunchableApp
 sealed class GroupListRow {
     abstract val key: String
 
-    // ドロワーのタブバーをグループ設定どおりに並べたプレビュー。「すべて」と
-    // Work タブ、グループタブを含み、ドロワーが開くタブを選んだ状態にする。
+    // The drawer's tab bar as the groups make it, in the drawer's order
+    // (DrawerTabSlot): the groups' tabs with All at its reorderable place
+    // among them (allIndex), then Work, with the tab the drawer opens on
+    // picked out over a few of its apps. all and work: those tabs' labels,
+    // null while they are off. barHidden: the bar is off, and says so instead.
     data class Preview(
-        val allLabel: String?,
-        val workLabel: String?,
-        // 並べ替え可能なタブ（グループタブ）の中での「すべて」の位置。
-        val allIndex: Int,
+        val all: String?,
+        val work: String?,
+        val allIndex: Int = 0,
         val tabs: List<String>,
-        // グループタブの id と、既定タブの id（Pref.drawerDefaultTab）。
+        // The tabs' group ids, and the default tab's (Pref.drawerDefaultTab).
         val tabIds: List<String>,
         val defaultTab: String,
         val apps: List<LaunchableApp>,
@@ -27,31 +30,29 @@ sealed class GroupListRow {
     ) : GroupListRow() {
         override val key: String get() = "preview"
 
-        private fun entries(): List<Pair<String, String>> {
-            val cells = tabs.mapIndexed { i, name -> tabIds.getOrNull(i).orEmpty() to name }.toMutableList()
-            if (allLabel != null) cells.add(allIndex.coerceIn(0, cells.size), "" to allLabel)
-            if (workLabel != null) {
-                val at = if (allLabel != null) cells.indexOfFirst { it.first == "" }.coerceAtLeast(0) + 1 else 0
-                cells.add(at.coerceIn(0, cells.size), WORK_ID to workLabel)
+        private val slots: List<DrawerTabSlot<Int>>
+            get() = DrawerTabSlot.order(
+                all != null, tabs.indices.toList(), work != null, private = false, allIndex = allIndex
+            )
+
+        val labels: List<String>
+            get() = slots.map { slot ->
+                when (slot) {
+                    is DrawerTabSlot.Group -> tabs[slot.group]
+                    DrawerTabSlot.Work -> work.orEmpty()
+                    else -> all.orEmpty()
+                }
             }
-            return cells
-        }
 
-        val labels: List<String> get() = entries().map { it.second }
-
-        // 既定タブ。空文字は「すべて」を表す。未指定なら先頭。
+        // The default tab ("" is All, wherever it sits), else the first,
+        // as the drawer picks.
         val selected: Int
-            get() {
-                val cells = entries()
-                val wanted = defaultTab
-                val index = if (wanted.isEmpty()) cells.indexOfFirst { it.first == "" }
-                else cells.indexOfFirst { it.first == wanted }
-                return if (index < 0) 0 else index
+            get() = if (defaultTab.isEmpty()) {
+                slots.indexOfFirst { it is DrawerTabSlot.All }.coerceAtLeast(0)
+            } else {
+                slots.indexOfFirst { it is DrawerTabSlot.Group && tabIds[it.group] == defaultTab }
+                    .coerceAtLeast(0)
             }
-
-        private companion object {
-            const val WORK_ID = "\u0000work"
-        }
     }
 
     data class Header(@StringRes val title: Int) : GroupListRow() {
