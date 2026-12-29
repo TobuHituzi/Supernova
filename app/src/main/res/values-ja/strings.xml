@@ -1047,7 +1047,14 @@
     <string name="popup_menu_rows">長押しメニューの項目</string>
     <!-- Under Popup menu items: how many extra rows each menu has. -->
     <string name="popup_rows_summary">ホーム: %1$d個 · ドロワー: %2$d個</string>
-    <string name="popup_notifications">長押しメニューに通知を表示</string>
+    <!-- What appears in an app icon's long-press menu. -->
+    <string name="popup_shortcut_mode">アプリのショートカット</string>
+    <string name="popup_shortcuts_show">表示</string>
+    <string name="popup_shortcuts_hide">非表示</string>
+    <string name="popup_shortcuts_minimised">最小化</string>
+    <!-- Expands the app actions again when its shortcuts are open. -->
+    <string name="popup_expand_menu">メニュー</string>
+    <string name="popup_notifications">通知を表示</string>
     <string name="popup_row_store">ストアで表示</string>
     <string name="popup_row_close_app">アプリを終了</string>
     <!-- Long-press menu items for an app. Relaunch closes it and opens it again. -->
@@ -1301,4 +1308,7 @@
     <string name="a11y_taller">高さを増やす</string>
     <string name="a11y_shorter">高さを減らす</string>
     <string name="a11y_no_room">そこには空きがありません</string>
+    <string name="search_chip_add">検索対象を追加</string>
+    <string name="search_chip_edit">%1$sを編集</string>
+    <string name="search_chip_invalid" formatted="false">検索語の入る場所に%sを入れたHTTPS URLを入力してください</string>
 </resources>
