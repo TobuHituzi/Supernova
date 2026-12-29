@@ -60,7 +60,7 @@
     </plurals>
     <string name="no_room_on_page">No room on this page</string>
     <string name="no_room_anywhere">No room on any page</string>
-    <string name="widget_not_in_dock">Widgets can\'t go in the dock</string>
+    <string name="widget_not_in_dock">This widget doesn’t fit in the dock</string>
     <string name="shortcut_not_in_dock">Add it to the home screen first, then move it to the dock</string>
     <string name="added_to_page">Added to page %1$d</string>
     <string name="widget_span">%1$d × %2$d</string>
@@ -134,7 +134,7 @@
     <string name="not_now">Not now</string>
     <string name="continue_label">Continue</string>
     <string name="accessibility_needed_title">Use the Accessibility API?</string>
-    <string name="accessibility_needed_message">Super Launcher uses Android\'s Accessibility API only to lock the screen, open Recent apps and open Quick settings when you use a gesture set to one of them.\n\nIt does not read what is on the screen or what you type, and it collects no data. Super Launcher has no internet access, so nothing leaves this phone.\n\nIf you agree, turn on Super Launcher on the next screen. You can turn it off there at any time.</string>
+    <string name="accessibility_needed_message">Super Launcher uses Android\'s Accessibility API only to lock the screen, open Recent apps and open Quick settings when you use a gesture set to one of them.\n\nIt does not read what is on the screen or what you type, and it collects no data.\n\nIf you agree, turn on Super Launcher on the next screen. You can turn it off there at any time.</string>
     <string name="accessibility_agree">Agree</string>
     <string name="accessibility_decline">Decline</string>
     <string name="gestures_need_accessibility">Needs the accessibility service</string>
@@ -650,7 +650,7 @@
     <string name="about_source">Source code</string>
     <string name="about_source_url" translatable="false">https://github.com/tanujnotes/Supernova</string>
     <string name="about_privacy">Privacy policy</string>
-    <string name="about_privacy_summary">No data collected; nothing leaves this phone</string>
+    <string name="about_privacy_summary">No data collected</string>
     <string name="about_privacy_url" translatable="false">https://github.com/tanujnotes/Supernova/blob/main/PRIVACY.md</string>
     <string name="crash_log">Crash log</string>
     <string name="crash_log_none">No crashes recorded</string>
@@ -1078,7 +1078,14 @@
     <string name="popup_menu_rows">Popup menu items</string>
     <!-- Under Popup menu items: how many extra rows each menu has. -->
     <string name="popup_rows_summary">%1$d on Home · %2$d in the drawer</string>
-    <string name="popup_notifications">Notifications in popup</string>
+    <!-- What appears in an app icon's long-press menu. -->
+    <string name="popup_shortcut_mode">App shortcuts</string>
+    <string name="popup_shortcuts_show">Show</string>
+    <string name="popup_shortcuts_hide">Hide</string>
+    <string name="popup_shortcuts_minimised">Minimised</string>
+    <!-- Expands the app actions again when its shortcuts are open. -->
+    <string name="popup_expand_menu">Menu</string>
+    <string name="popup_notifications">Show notifications</string>
     <string name="popup_row_store">Show in store</string>
     <string name="popup_row_close_app">Close app</string>
     <!-- Long-press menu items for an app. Relaunch closes it and opens it again. -->
@@ -1188,7 +1195,7 @@
     <string name="onboarding_import_lead">Coming from another launcher?</string>
     <!-- Keep the u tags: they underline it as a link. -->
     <string name="onboarding_import_action"><u>Import your settings</u></string>
-    <string name="onboarding_privacy_line">Super Launcher collects no data. Nothing leaves your phone.</string>
+    <string name="onboarding_privacy_line">Super Launcher collects no data.</string>
     <string name="onboarding_privacy_link"><u>Privacy policy</u></string>
     <string name="onboarding_previous">Previous</string>
     <string name="onboarding_skip">Skip</string>
@@ -1283,8 +1290,8 @@
     <!-- Home edit mode -->
     <string name="edit_widgets_title">Widgets</string>
     <string name="search_widgets_hint">Search widgets</string>
-    <string name="edit_home_page">Home page</string>
-    <string name="edit_make_home_page">Make this the home page</string>
+    <string name="edit_home_page">Default home page</string>
+    <string name="edit_make_home_page">Set as default home page</string>
     <string name="edit_home_page_set">Set as the home page</string>
     <string name="shortcut_row_subtitle">Shortcut</string>
     <string name="launcher_action_row_subtitle">Launcher action</string>
@@ -1336,4 +1343,7 @@
     <string name="a11y_taller">Make taller</string>
     <string name="a11y_shorter">Make shorter</string>
     <string name="a11y_no_room">No free spot there</string>
+    <string name="search_chip_add">Add provider</string>
+    <string name="search_chip_edit">Edit %1$s</string>
+    <string name="search_chip_invalid" formatted="false">Enter an HTTPS URL with %s where the search goes</string>
 </resources>
